@@ -110,6 +110,19 @@ class ActionBar {
   }
 }
 
+/**
+ * thegame: endereço do proxy WebSocket. Na versão publicada (build de produção) é o próprio site,
+ * em /ws (o servidor de produção serve o jogo e o proxy juntos, ver proxy/serve.ts). No
+ * desenvolvimento continua sendo o `bun run proxy` (ws://localhost:3000).
+ */
+function proxyAddress(config: { wsHost?: string; wsPort?: number }): string {
+  if (APP_STAGE === 'prod') {
+    const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${protocol}://${location.host}/ws`;
+  }
+  return `${config.wsHost ?? WS_HOST}:${config.wsPort ?? WS_PORT}`;
+}
+
 class PlayerData {
   money = 0;
   x = 0;
@@ -646,7 +659,7 @@ export const Store = new (class _Store {
     const config = this.config;
 
     const { socket } = createSocket({
-      wsAddress: `${config.wsHost ?? WS_HOST}:${config.wsPort ?? WS_PORT}`,
+      wsAddress: proxyAddress(config),
       tcpIP: config.csIp ?? CS_HOST,
       tcpPort: config.csPort ?? CS_PORT,
     });
@@ -663,7 +676,7 @@ export const Store = new (class _Store {
     const config = this.config;
 
     const { socket } = createSocket({
-      wsAddress: `${config.wsHost ?? WS_HOST}:${config.wsPort ?? WS_PORT}`,
+      wsAddress: proxyAddress(config),
       tcpIP: ip,
       tcpPort: port,
     });

@@ -8,6 +8,9 @@ export default defineConfig({
     assetsInlineLimit: 0, //disable
     cssTarget: 'chrome100',
     emptyOutDir: true,
+    // thegame: o servidor de produção (proxy/serve.ts) entrega public/ direto; não copia os
+    // ~600 MB de assets para dist/.
+    copyPublicDir: process.env.COPY_PUBLIC === '1',
     rollupOptions: {
       output: {
         manualChunks: {
