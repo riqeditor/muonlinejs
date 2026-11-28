@@ -17,6 +17,11 @@ export const PathfindingSystem: ISystemFactory = world => {
   EventBus.on('warpCompleted', () => {
     init = false;
   });
+  // thegame: o servidor mudou áreas do chão (C1 46, ex.: ponte do Blood Castle) — refaz o mapa
+  // de caminhos, senão o personagem não consegue andar pelas áreas liberadas.
+  EventBus.on('terrainChanged', () => {
+    init = false;
+  });
 
   return {
     update: () => {

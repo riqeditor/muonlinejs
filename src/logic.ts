@@ -1192,7 +1192,7 @@ EventBus.on('NpcWindowResponse', packet => {
       Store.inventoryEnabled = true;
     }
     Store.chaosPreview = null;
-    Store.miniGameEntry = window === 4 ? { type: 1 } : window === 5 ? { type: 2 } : null;
+    Store.miniGameEntry = window === 4 ? { type: 1 } : window === 6 ? { type: 2 } : null; // OpenMU NpcWindow: 4 Devil Square, 6 Blood Castle
     Store.miniGameOpening = null;
   });
 });

@@ -1077,9 +1077,13 @@ export const Store = new (class _Store {
     this.sendToGS(new DataView(bytes.buffer));
   }
 
-  /** C1 90 (Devil Square) / C1 9A (Blood Castle) [nível - 1, posição do ingresso no inventário]. */
+  /**
+   * C1 90 (Devil Square) [nível - 1, posição do ingresso] / C1 9A (Blood Castle) [nível, posição].
+   * O OpenMU soma 1 ao nível só no Devil Square (DevilSquareEnterHandler); no Blood Castle usa
+   * o número como veio. Se a posição do ingresso não bater, ele procura o ingresso na mochila.
+   */
   enterMiniGame(type: 1 | 2, level: number, ticketSlot: number): void {
-    const bytes = new Uint8Array([0xc1, 5, type === 1 ? 0x90 : 0x9a, level - 1, ticketSlot]);
+    const bytes = new Uint8Array([0xc1, 5, type === 1 ? 0x90 : 0x9a, type === 1 ? level - 1 : level, ticketSlot]);
     this.sendToGS(new DataView(bytes.buffer));
   }
 
