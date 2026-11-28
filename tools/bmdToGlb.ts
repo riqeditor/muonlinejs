@@ -127,18 +127,16 @@ async function convertBMDToGLTF(bmd: BMD, outputFilename: string) {
     for (const bmdBone of bmd.Bones) {
       const node = doc.createNode(`bone_${boneIndex}_${bmdBone.Name}`);
       skin.addJoint(node);
-
       skinNodes.push(node);
-
-      if (bmdBone.Parent === -1) {
-        skinRoot.addChild(node);
-      } else {
-        const parentNode = skinNodes[bmdBone.Parent];
-        parentNode.addChild(node);
-      }
-
       boneIndex++;
     }
+
+    // thegame: liga os pais depois de criar todos os ossos — alguns modelos (ex.:
+    // NPC/BloodCastle01, o Arcanjo) têm o pai listado depois do filho.
+    bmd.Bones.forEach((bmdBone, i) => {
+      const parentNode = bmdBone.Parent >= 0 ? skinNodes[bmdBone.Parent] : undefined;
+      (parentNode ?? skinRoot).addChild(skinNodes[i]);
+    });
 
     // === Animations conversion ===
     const DEFAULT_FPS = 24;
@@ -477,7 +475,9 @@ async function convertBMDToGLTF(bmd: BMD, outputFilename: string) {
 
 const reader = new BMDReader();
 
-const files = [...glob.scanSync(DATA_FOLDER)];
+// thegame: MU_ONLY=Object12 converte só essa subpasta.
+const ONLY = process.env.MU_ONLY;
+const files = [...glob.scanSync(DATA_FOLDER)].map(f => f.split(String.fromCharCode(92)).join('/')).filter(f => !ONLY || f.startsWith(ONLY + '/') || f.startsWith(ONLY + '.'));
 
 // await Bun.write('files.txt', files.join('\n'));
 // console.log(`${files.length} files to process`);

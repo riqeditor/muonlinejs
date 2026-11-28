@@ -201,6 +201,7 @@ export const MONSTER_MODELS: Record<number, MonsterModelEntry> = {
   226: ['NPC/Breeder.glb', 'npc', 'Trainer'],
   230: ['NPC/Man01.glb', 'npc', 'Wandering Merchant Alex'],
   231: ['NPC/DeviasTrader01.glb', 'npc', 'Thompson Kenel'],
+  232: ['NPC/BloodCastle01.glb', 'npc', 'Archangel'],
   233: ['NPC/BloodCastle02.glb', 'npc', 'Messenger of Archangel'],
   234: ['Monster/Monster20.glb', 'npc', 'Pet Trainer', { walk: 0.6 }],
   235: ['NPC/Sevina01.glb', 'npc', 'Sebina the Priest'],

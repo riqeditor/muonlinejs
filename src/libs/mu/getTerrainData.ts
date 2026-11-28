@@ -1,3 +1,4 @@
+import { worldFolderNumber } from '../../common/types';
 import {
   CreatePlane,
   RawTexture,
@@ -34,7 +35,7 @@ function GetTerrainIndex(x: number, y: number) {
 
 export async function getTerrainData(world: World, map: ENUM_WORLD) {
   const scene = world.scene;
-  const worldNum = map + 1;
+  const worldNum = worldFolderNumber(map);
   const worldFolder = `World${worldNum}/`;
 
   const terrainAttributeBytes = await downloadDataBytesBuffer(
@@ -242,6 +243,13 @@ export async function getTerrainData(world: World, map: ENUM_WORLD) {
     );
   }
 
+  /** thegame: liga/desliga um atributo do chão (C1 46 ChangeTerrainAttributes do servidor). */
+  function SetTerrainFlag(x: number, y: number, flag: number, set: boolean) {
+    if (x < 0 || y < 0 || x >= TERRAIN_SIZE || y >= TERRAIN_SIZE) return;
+    const index = GetTerrainIndex(~~x, ~~y);
+    terrainAttrs[index] = set ? terrainAttrs[index] | flag : terrainAttrs[index] & ~flag;
+  }
+
   function GetTerrainTile(x: number, y: number) {
     if (x < 0 || y < 0) return 0;
 
@@ -258,6 +266,7 @@ export async function getTerrainData(world: World, map: ENUM_WORLD) {
     RequestTerrainHeight,
     IsWalkable,
     RequestTerrainFlag,
+    SetTerrainFlag,
     GetTerrainTile,
   };
 }

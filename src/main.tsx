@@ -100,6 +100,8 @@ Store.world = world;
 
 (window as any).__scene = scene;
 (window as any).__world = world;
+// thegame: estado do jogo no console, para depurar.
+(window as any).__store = Store;
 
 const MAX_FRAME_DELTA_SECONDS = 0.1;
 

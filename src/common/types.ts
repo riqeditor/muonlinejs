@@ -224,3 +224,12 @@ export function IsCharacterFemale(cls: PlayerClass): boolean {
     cls === PlayerClass.DimensionMaster
   );
 }
+
+/**
+ * thegame: número da pasta WorldN/ObjectN de um mapa. Em geral é mapa + 1, mas os 7 níveis
+ * do Blood Castle (mapas 11 a 17) usam todos o mesmo terreno e objetos: World12/Object12.
+ */
+export function worldFolderNumber(map: number): number {
+  if (map >= 11 && map <= 17) return 12;
+  return map + 1;
+}

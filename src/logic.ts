@@ -1192,6 +1192,8 @@ EventBus.on('NpcWindowResponse', packet => {
       Store.inventoryEnabled = true;
     }
     Store.chaosPreview = null;
+    Store.miniGameEntry = window === 4 ? { type: 1 } : window === 5 ? { type: 2 } : null;
+    Store.miniGameOpening = null;
   });
 });
 
@@ -1454,6 +1456,142 @@ EventBus.on('unknownPacket', ({ code, packet }) => {
     const price = packet.getUint32(8, true);
     runInAction(() => (Store.chaosPreview = { rate, price }));
   }
+});
+
+// ---------- thegame: Devil Square e Blood Castle ----------
+
+const MINI_GAME_STATE_TEXT: Record<number, string> = {
+  0: 'Devil Square: entrada fechada.',
+  1: 'Devil Square: entrada aberta!',
+  2: 'Devil Square começou! Mate o máximo de monstros.',
+  3: 'Blood Castle: entrada fechada.',
+  4: 'Blood Castle: entrada aberta!',
+  5: 'Blood Castle está terminando.',
+  6: 'Blood Castle terminou.',
+  7: 'Blood Castle: parabéns, missão cumprida!',
+};
+
+// C1 92 UpdateMiniGameState [estado] (0-2 Devil Square, 3-7 Blood Castle).
+EventBus.on('UpdateMiniGameState', packet => {
+  if (packet.byteLength < 4) return;
+  const state = packet.getUint8(3);
+  runInAction(() => {
+    const type: 1 | 2 = state <= 2 ? 1 : 2;
+    if (MINI_GAME_STATE_TEXT[state]) Store.addChatMessage('system', MINI_GAME_STATE_TEXT[state]);
+    // Só mostra o painel do evento para quem está dentro do mapa do evento.
+    const map = Store.world?.mapIndex ?? -1;
+    const inside = type === 1 ? map === 9 : map >= 11 && map <= 17;
+    if (inside && (state === 2 || state === 4 || state === 5)) {
+      Store.miniGameHud = { ...(Store.miniGameHud ?? {}), type, state };
+    } else if (state === 0 || state === 6 || state === 3) {
+      if (Store.miniGameHud?.type === type) Store.miniGameHud = null;
+    }
+  });
+});
+
+// C1 91 MiniGameOpeningState [tipo, minutos até abrir, jogadores, minutos (parte baixa)].
+EventBus.on('MiniGameOpeningState', packet => {
+  if (packet.byteLength < 6) return;
+  const type = packet.getUint8(3);
+  const minutes = packet.byteLength >= 7 ? Math.max(packet.getUint8(4), packet.getUint8(6)) : packet.getUint8(4);
+  const players = packet.getUint8(5);
+  runInAction(() => (Store.miniGameOpening = { type, minutes, players }));
+});
+
+const ENTER_RESULT_TEXT: Record<number, string> = {
+  1: 'Não foi possível entrar.',
+  2: 'A entrada ainda não está aberta.',
+  3: 'Seu nível está acima do permitido para esse nível do evento.',
+  4: 'Seu nível ainda é baixo para esse nível do evento.',
+  5: 'Jogadores PK não podem entrar.',
+  6: 'O evento está cheio.',
+  7: 'Zen insuficiente.',
+};
+function onMiniGameEnterResult(packet: DataView) {
+  if (packet.byteLength < 4) return;
+  const result = packet.getUint8(3);
+  runInAction(() => {
+    if (result === 0) {
+      Store.miniGameEntry = null;
+      Store.npcWindow = null;
+    } else {
+      Store.addChatMessage('system', ENTER_RESULT_TEXT[result] ?? `Entrada recusada (${result}).`);
+    }
+  });
+}
+EventBus.on('DevilSquareEnterResult', onMiniGameEnterResult);
+EventBus.on('BloodCastleEnterResult', onMiniGameEnterResult);
+
+// C1 9B BloodCastleState [estado, segundos LE16, monstros a matar LE16, mortos LE16, dono da arma LE16, nível].
+EventBus.on('BloodCastleState', packet => {
+  if (packet.byteLength < 10) return;
+  const state = packet.getUint8(3);
+  const remainSeconds = packet.getUint16(4, true);
+  const toKill = packet.getUint16(6, true);
+  const killed = packet.getUint16(8, true);
+  runInAction(() => {
+    Store.miniGameHud = { type: 2, state, remainSeconds, toKill, killed };
+  });
+});
+
+// C1 93 placar final. Devil Square: [posição, quantidade, (nome 10, -, -, pontos LE32, exp LE32, zen LE32) x N].
+// Blood Castle: [sucesso, tipo, nome 10, -, -, pontos LE32, exp LE32, zen LE32].
+function readScoreRows(packet: DataView, start: number, count: number) {
+  const rows: { name: string; score: number; exp: number; money: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const o = start + i * 24;
+    if (o + 24 > packet.byteLength) break;
+    rows.push({
+      name: decodeUtf8(packet, o, o + 10),
+      score: packet.getUint32(o + 12, true),
+      exp: packet.getUint32(o + 16, true),
+      money: packet.getUint32(o + 20, true),
+    });
+  }
+  return rows;
+}
+function onMiniGameScore(packet: DataView) {
+  if (packet.byteLength < 5) return;
+  const map = Store.world?.mapIndex ?? -1;
+  const isBloodCastle = (map >= 11 && map <= 17) || Store.miniGameHud?.type === 2;
+  runInAction(() => {
+    if (isBloodCastle && packet.byteLength >= 29) {
+      const success = packet.getUint8(3) !== 0;
+      Store.miniGameScore = {
+        title: success ? 'Blood Castle: missão cumprida!' : 'Blood Castle: missão falhou',
+        rows: [{ name: decodeUtf8(packet, 5, 15), score: packet.getUint32(17, true), exp: packet.getUint32(21, true), money: packet.getUint32(25, true) }],
+      };
+    } else {
+      Store.miniGameScore = { title: 'Devil Square: resultado', rows: readScoreRows(packet, 5, packet.getUint8(4)) };
+    }
+    Store.miniGameHud = null;
+  });
+}
+EventBus.on('MiniGameScoreTable', onMiniGameScore);
+EventBus.on('BloodCastleScore', onMiniGameScore);
+
+// thegame: C1 46 ChangeTerrainAttributes [tipo, atributo, remover, quantidade, (x1, y1, x2, y2) x N].
+// O servidor libera/bloqueia áreas do chão: ponte e portão do Blood Castle, por exemplo.
+// Atributos: 1 safezone, 2 personagem, 4 bloqueado, 8 sem chão, 16 água (iguais aos do cliente).
+EventBus.on('ChangeTerrainAttributes', packet => {
+  if (packet.byteLength < 7) return;
+  const attribute = packet.getUint8(4);
+  const remove = packet.getUint8(5) !== 0;
+  const count = packet.getUint8(6);
+  const world = Store.world;
+  if (!world) return;
+  for (let i = 0; i < count; i++) {
+    const o = 7 + i * 4;
+    if (o + 4 > packet.byteLength) break;
+    const x1 = packet.getUint8(o);
+    const y1 = packet.getUint8(o + 1);
+    const x2 = packet.getUint8(o + 2);
+    const y2 = packet.getUint8(o + 3);
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) world.setTerrainFlag(x, y, attribute, !remove);
+    }
+  }
+  EventBus.emit('terrainChanged', undefined);
 });
 
 // thegame: C1 2A ItemDurabilityChanged — ex.: poção usada (a quantidade é a "durabilidade").

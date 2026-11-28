@@ -201,6 +201,9 @@ export class World extends ECSWorld<Entity> {
     return true;
   }
 
+  /** thegame: muda um atributo do chão (trocado pelo carregador do mapa). */
+  setTerrainFlag(_x: number, _y: number, _flag: number, _set: boolean): void {}
+
   getTerrainFlag(x: number, y: number): number {
     return 0;
   }

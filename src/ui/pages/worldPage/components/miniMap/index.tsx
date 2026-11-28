@@ -84,7 +84,11 @@ export const MiniMap = observer(() => {
   useEffect(() => {
     const invalidate = () => (terrainRef.current = null);
     EventBus.on('warpCompleted', invalidate);
-    return () => EventBus.off('warpCompleted', invalidate);
+    EventBus.on('terrainChanged', invalidate);
+    return () => {
+      EventBus.off('warpCompleted', invalidate);
+      EventBus.off('terrainChanged', invalidate);
+    };
   }, []);
 
   useEffect(() => {

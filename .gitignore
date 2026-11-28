@@ -4,3 +4,8 @@ Data/
 
 # thegame: texturas convertidas do cliente original (Data/), nunca versionar.
 public/game-assets/Skill/unicon*.webp
+
+# thegame: Blood Castle convertido do cliente original (Data/), nunca versionar.
+public/game-assets/World12/
+public/game-assets/Object12/
+public/game-assets/NPC/BloodCastle01.glb

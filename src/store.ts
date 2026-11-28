@@ -454,6 +454,10 @@ export const Store = new (class _Store {
       world: observable,
       characterInfoEnabled: observable,
       npcWindow: observable,
+      miniGameEntry: observable,
+      miniGameOpening: observable,
+      miniGameHud: observable,
+      miniGameScore: observable,
       tradeRequestFrom: observable,
       trade: observable,
       tradeMyItems: observable,
@@ -1048,6 +1052,35 @@ export const Store = new (class _Store {
     this.tradeTheirMoney = 0;
     this.tradeMyState = 0;
     this.tradeTheirState = 0;
+  }
+
+  // ---------- thegame: Devil Square (tipo 1) e Blood Castle (tipo 2) ----------
+
+  /** Janela de entrada aberta pelo NPC (Charon / Mensageiro do Arcanjo). */
+  miniGameEntry: { type: 1 | 2 } | null = null;
+  /** Minutos até abrir a entrada (C1 91); 0 = aberta agora. */
+  miniGameOpening: { type: number; minutes: number; players: number } | null = null;
+  /** Evento em andamento (C1 92 / C1 9B). */
+  miniGameHud: {
+    type: 1 | 2;
+    state: number;
+    remainSeconds?: number;
+    killed?: number;
+    toKill?: number;
+  } | null = null;
+  /** Placar final (C1 93). */
+  miniGameScore: { title: string; rows: { name: string; score: number; exp: number; money: number }[] } | null = null;
+
+  /** C1 91 MiniGameOpeningStateRequest [tipo, nível]. */
+  requestMiniGameOpening(type: 1 | 2, level: number): void {
+    const bytes = new Uint8Array([0xc1, 5, 0x91, type, level]);
+    this.sendToGS(new DataView(bytes.buffer));
+  }
+
+  /** C1 90 (Devil Square) / C1 9A (Blood Castle) [nível - 1, posição do ingresso no inventário]. */
+  enterMiniGame(type: 1 | 2, level: number, ticketSlot: number): void {
+    const bytes = new Uint8Array([0xc1, 5, type === 1 ? 0x90 : 0x9a, level - 1, ticketSlot]);
+    this.sendToGS(new DataView(bytes.buffer));
   }
 
   /** C3 26 ConsumeItemRequest: usa o item do slot (poção, antídoto…). */

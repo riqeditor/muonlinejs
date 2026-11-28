@@ -15,6 +15,11 @@ export const EscMenu = observer(() => {
       if (Store.heldItemSlot !== null) {
         Store.heldItemSlot = null;
         Store.heldItemDragging = false;
+      } else if (Store.miniGameScore) {
+        Store.miniGameScore = null;
+      } else if (Store.miniGameEntry) {
+        Store.closeNpc();
+        Store.miniGameEntry = null;
       } else if (Store.trade) {
         Store.cancelTrade();
       } else if (Store.partyWindowOpen) {

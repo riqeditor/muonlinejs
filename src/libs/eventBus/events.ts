@@ -25,6 +25,8 @@ export type Events = CSEvents &
     };
     requestWarp: { map: ENUM_WORLD; pos?: { x: number; y: number } };
     warpCompleted: { map: ENUM_WORLD };
+    /** thegame: o servidor mudou atributos do chão (C1 46). */
+    terrainChanged: undefined;
     /** thegame: pacote que as definições geradas não conhecem (código, subcódigo, bytes). */
     unknownPacket: { code: number; subCode?: number; packet: DataView };
     keyPressed: string;

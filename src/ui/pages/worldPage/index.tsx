@@ -12,6 +12,7 @@ import { CombatOverlay } from './components/combatOverlay';
 import { MiniMap } from './components/miniMap';
 import { NpcShop } from './components/npcShop';
 import { Party } from './components/party';
+import { MiniGame } from './components/miniGame';
 import { TradeRequestPopup, TradeWindow } from './components/trade';
 
 const HUD = observer(() => {
@@ -27,6 +28,7 @@ const HUD = observer(() => {
       <MapsList />
       <MiniMap />
       <Party />
+      <MiniGame />
       <TradeRequestPopup />
       <ChatBox />
     </div>

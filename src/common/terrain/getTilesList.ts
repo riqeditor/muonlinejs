@@ -137,6 +137,19 @@ export function getTilesList(map: ENUM_WORLD) {
       ];
   }
 
-  console.error(`Not implemented for ${ENUM_WORLD[map]}`);
-  return [];
+  // thegame: Devil Square, Blood Castle e outros mapas usam a ordem padrão do MU
+  // (as que faltarem na pasta do mapa caem numa textura parecida, ver getTerrainData).
+  return [
+    'TileGrass01',
+    'TileGrass02',
+    'TileGround01',
+    'TileGround02',
+    'TileGround03',
+    'TileWater01',
+    'TileWood01',
+    'TileRock01',
+    'TileRock02',
+    'TileRock03',
+    'TileRock04',
+  ];
 }
