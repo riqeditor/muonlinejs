@@ -46,12 +46,11 @@ const BASE_CLASSES = [
 /**
  * Classes extras e a flag que o servidor envia quando a conta pode criá-las
  * (C1 F3 00 CharacterList.UnlockFlags e C1 DE 00 CharacterClassCreationUnlock).
+ * thegame (0.97d): só o Magic Gladiator. Dark Lord, Summoner e Rage Fighter não existem
+ * na 0.97d (o servidor também recusa: servidor/config/13-classes-097d.sql).
  */
 const UNLOCKABLE_CLASSES: [CharacterClassNumber, CharacterCreationUnlockFlagsEnum][] = [
   [CharacterClassNumber.MagicGladiator, CharacterCreationUnlockFlagsEnum.MagicGladiator],
-  [CharacterClassNumber.DarkLord, CharacterCreationUnlockFlagsEnum.DarkLord],
-  [CharacterClassNumber.Summoner, CharacterCreationUnlockFlagsEnum.Summoner],
-  [CharacterClassNumber.RageFighter, CharacterCreationUnlockFlagsEnum.RageFighter],
 ];
 
 /** Lista das classes que a conta pode criar, de acordo com as flags do servidor. */
