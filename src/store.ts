@@ -675,6 +675,16 @@ export const Store = new (class _Store {
   async connectToGameServer(ip: string, port: number) {
     const config = this.config;
 
+    // thegame: o connect server pode mandar a lista/ConnectionInfo mais de uma vez. Sem esta
+    // checagem o cliente abria 2-3 conexões com o game server: cada uma vira um "jogador"
+    // fantasma no servidor e toda mensagem global aparecia repetida no chat.
+    if (
+      this.gsSocket &&
+      (this.gsSocket.readyState === WebSocket.CONNECTING || this.gsSocket.readyState === WebSocket.OPEN)
+    ) {
+      return;
+    }
+
     const { socket } = createSocket({
       wsAddress: proxyAddress(config),
       tcpIP: ip,
