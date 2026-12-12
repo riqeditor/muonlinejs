@@ -20,7 +20,8 @@ if (APP_STAGE === 'dev' || QA_ENABLED) {
 
 const canvas = document.querySelector('canvas')!;
 
-let useAntialiaing = false;
+// thegame: suaviza as bordas (antisserrilhado). Era false no muonlinejs original.
+let useAntialiaing = true;
 
 let engine: Engine;
 try {

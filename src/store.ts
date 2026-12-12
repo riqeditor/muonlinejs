@@ -1225,6 +1225,20 @@ export const Store = new (class _Store {
       return;
     }
 
+    // thegame: /kundun N (GM) cria uma Box of Kundun +N (1 a 5) no chão. É um atalho para o
+    // comando /item do OpenMU: a Box of Kundun é o item 14/11 com nível 7+N (+1 = 8 … +5 = 12).
+    // Quem não é GM recebe a recusa do próprio servidor.
+    const kundun = /^\/kundun(?:\s+(\S+))?$/i.exec(text);
+    if (kundun) {
+      const plus = Number(kundun[1]);
+      if (!Number.isInteger(plus) || plus < 1 || plus > 5) {
+        this.addChatMessage('system', 'Use: /kundun 1 a 5 (ex.: /kundun 5 cria uma Box of Kundun +5 no chão).');
+        return;
+      }
+      this.sendToGS(buildChatPacket(0x00, this.characterName, `/item 14 11 ${7 + plus}`));
+      return;
+    }
+
     // O servidor devolve a mensagem para todos por perto, inclusive quem enviou.
     this.sendToGS(buildChatPacket(0x00, this.characterName, text));
   }

@@ -2,6 +2,7 @@ import { runInAction } from 'mobx';
 import { CharacterClassNumber, ENUM_WORLD } from './common';
 import { deserializeAppearance } from './common/deserializeAppearance';
 import { decodeUtf8 } from './common/utf8';
+import { specialItemName } from './common/itemDescription';
 import { experienceForLevel } from './common/experience';
 import { SKILL_DEFINITIONS, SkillKind } from './common/skills/skillDefinitions';
 import { directionTo } from './common/direction';
@@ -895,7 +896,9 @@ EventBus.on('ItemsDropped', packet => {
       const amount = (data.getUint8(1) << 16) | (data.getUint8(2) << 8) | data.getUint8(4);
       name = `${amount.toLocaleString('pt-BR')} Zen`;
     } else {
-      name = `${itemConfig?.ItemName ?? `Item ${group}/${id}`}${level > 0 ? ` +${level}` : ''}`;
+      name =
+        specialItemName(group, id, level) ??
+        `${itemConfig?.ItemName ?? `Item ${group}/${id}`}${level > 0 ? ` +${level}` : ''}`;
     }
 
     removeExistingNetObject(world, maskedId);
@@ -964,10 +967,11 @@ function onPickupResponse(packet: DataView) {
     return;
   }
 
-  const name = ItemsDatabase.getItem(parsed.group, parsed.num)?.ItemName ?? 'Item';
+  const special = specialItemName(parsed.group, parsed.num, parsed.lvl ?? 0);
+  const name = special ?? ItemsDatabase.getItem(parsed.group, parsed.num)?.ItemName ?? 'Item';
   runInAction(() => {
     playerData.items[slot] = parsed;
-    Store.addChatMessage('system', `Você pegou: ${name}${parsed.lvl ? ` +${parsed.lvl}` : ''}`);
+    Store.addChatMessage('system', `Você pegou: ${name}${!special && parsed.lvl ? ` +${parsed.lvl}` : ''}`);
   });
   Store.syncPlayerAppearance();
 }

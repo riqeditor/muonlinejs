@@ -49,7 +49,18 @@ function itemKind(group: number, num: number): ItemKind {
   return 'other';
 }
 
+/**
+ * thegame: nomes especiais pelo nível. A Box of Kundun +1..+5 é o item 14/11 ("Box of Luck")
+ * nos níveis 8..12 do OpenMU. Devolve null quando o item não tem nome especial.
+ */
+export function specialItemName(group: number, num: number, lvl: number): string | null {
+  if (group === 14 && num === 11 && lvl >= 8 && lvl <= 12) return `Box of Kundun +${lvl - 7}`;
+  return null;
+}
+
 export function itemDisplayName(item: Item): string {
+  const special = specialItemName(item.group, item.num, item.lvl ?? 0);
+  if (special) return special;
   const stats = ITEM_STATS[`${item.group}/${item.num}`];
   const name = stats?.[0] ?? ItemsDatabase.getItem(item.group, item.num)?.ItemName ?? `Item ${item.group}/${item.num}`;
   return item.lvl ? `${name} +${item.lvl}` : name;

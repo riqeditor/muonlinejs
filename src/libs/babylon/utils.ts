@@ -89,9 +89,13 @@ export function createEngine(
       audioEngine: true,
       stencil: true,
       useHighPrecisionFloats: true,
-      powerPreference: 'low-power',
+      // thegame: 'high-performance' pede a placa de vídeo dedicada (ex.: RX 6600) em PCs que
+      // também têm vídeo integrado; com 'low-power' o navegador usava o integrado.
+      powerPreference: 'high-performance',
       doNotHandleContextLost: false,
-      limitDeviceRatio: enableAntialiasing ? undefined : 1,
+      // thegame: desenha na resolução real da tela (até 2x, para monitores com escala do
+      // Windows em 125%/150%); antes ficava em 1x e era esticado, com serrilhado/borrado.
+      limitDeviceRatio: 2,
       failIfMajorPerformanceCaveat: false,
       premultipliedAlpha: false,
       alpha: false,
