@@ -1233,6 +1233,15 @@ export const Store = new (class _Store {
     // é o item 14/11 com nível 7+N (+1 = 8 … +5 = 12). Cada caixa que cai é pega sozinha
     // (ItemsDropped em logic.ts, enquanto kundunAutoPickup > 0). Quem não é GM recebe a recusa
     // do próprio servidor.
+    // thegame: /charfull (GM) põe força, agilidade, vitalidade e energia no máximo (32767, como na
+    // 0.97d) pelo comando /set do OpenMU (script 17 liga esse comando).
+    if (/^\/charfull$/i.test(text)) {
+      ['str', 'agi', 'vit', 'ene'].forEach((stat, i) =>
+        setTimeout(() => this.sendToGS(buildChatPacket(0x00, this.characterName, `/set ${stat} 32767`)), i * 300)
+      );
+      return;
+    }
+
     const kundun = /^\/kundun(?:\s+(\S+))?(?:\s+(\S+))?$/i.exec(text);
     if (kundun) {
       const plus = Number(kundun[1]);

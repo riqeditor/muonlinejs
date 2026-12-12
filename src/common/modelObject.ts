@@ -67,6 +67,12 @@ export class ModelObject {
   /** thegame: true quando a arma deve ficar nas costas (personagem na safezone). */
   OnBack = false;
   private _linkMode: 'hand' | 'back' | '' = '';
+
+  /** thegame: troca a posição nas costas (ex.: escudo × arma) e força refazer o encaixe. */
+  setBackLink(link: { bone: number; position: [number, number, number]; rotation: [number, number, number] } | null): void {
+    this.BackLink = link;
+    this._linkMode = '';
+  }
   protected _node: TransformNode;
   gltf: {
     mesh: AbstractMesh;

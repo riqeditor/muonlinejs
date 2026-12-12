@@ -1,6 +1,7 @@
 import type { Item } from '../ecs/world';
 import { ItemsDatabase } from './itemsDatabase';
 import { ITEM_STATS } from './itemStats';
+import { ITEM_REQ_DATA } from './itemReqData';
 
 // thegame: descrição do item no estilo do MU (tooltip do inventário).
 // Usa o items.json do cliente (valores base) e as opções lidas dos bytes do item.
@@ -66,7 +67,45 @@ export function itemDisplayName(item: Item): string {
   return item.lvl ? `${name} +${item.lvl}` : name;
 }
 
-export function describeItem(item: Item): DescriptionLine[] {
+/** Dados do personagem para pintar de vermelho o requisito que falta. */
+export type PlayerForRequirements = {
+  level: number; str: number; agi: number; sta: number; eng: number; className: string;
+};
+
+/** Bit da classe no campo "classes" do ITEM_STATS (1 DW/SM, 2 DK/BK, 4 Elf/ME, 8 MG). */
+function classBit(className: string): number {
+  if (/wizard|soul master/i.test(className)) return 1;
+  if (/knight/i.test(className)) return 2;
+  if (/elf/i.test(className)) return 4;
+  if (/gladiator/i.test(className)) return 8;
+  return 0;
+}
+
+/** Requisitos do item como o servidor calcula (ver comentário em describeItem). */
+export function itemRequirements(item: Item) {
+  const stats = ITEM_STATS[`${item.group}/${item.num}`];
+  const zero = { level: 0, str: 0, agi: 0, ene: 0, vit: 0, classMask: 15 };
+  if (!stats) return zero;
+  const [dropLevelBase, profile] = ITEM_REQ_DATA[`${item.group}/${item.num}`] ?? [0, 'k'];
+  const [, , , , , , , , reqLevel, reqStr, reqAgi, reqEne, reqVit, classMask] = stats;
+  const lvl = item.lvl ?? 0;
+  const excellent = (item.excellentBits ?? 0) !== 0;
+  const dropLevel = dropLevelBase + (item.isAncient ? 30 : excellent ? 25 : 0);
+  const calc = (base: number, percent: number, levelWeight: number) =>
+    base === 0 ? 0 : profile === 'k' ? base : 20 + Math.floor((base * (dropLevel + lvl * levelWeight) * percent) / 100);
+  let str = calc(reqStr, 3, 3);
+  if (str > 0 && profile !== 'k') str += (item.optionLevel ?? 0) * (profile === 'a' ? 5 : 4);
+  return {
+    level: reqLevel,
+    str,
+    agi: calc(reqAgi, 3, 3),
+    ene: profile === 'b' ? calc(reqEne, 3, 1) : calc(reqEne, 4, 3),
+    vit: calc(reqVit, 3, 3),
+    classMask,
+  };
+}
+
+export function describeItem(item: Item, player?: PlayerForRequirements): DescriptionLine[] {
   const stats = ITEM_STATS[`${item.group}/${item.num}`];
   const lines: DescriptionLine[] = [];
   const kind = itemKind(item.group, item.num);
@@ -86,7 +125,7 @@ export function describeItem(item: Item): DescriptionLine[] {
   lines.push({ text: `${excellent ? 'Excelente ' : ''}${itemDisplayName(item)}`, color: nameColor });
 
   if (!stats) return lines;
-  const [, maxDur, dmgMin, dmgMax, speed, defense, defenseRate, magicPercent, reqLevel, reqStr, reqAgi, reqEne, reqVit, classMask] = stats;
+  const [, maxDur, dmgMin, dmgMax, speed, defense, defenseRate, magicPercent, , , , , , classMask] = stats;
 
   // Valores base do servidor (+ bônus do nível do item).
   if (dmgMax > 0) lines.push({ text: `Dano: ${dmgMin + bonus} ~ ${dmgMax + bonus}`, color: COLOR_NORMAL });
@@ -99,12 +138,20 @@ export function describeItem(item: Item): DescriptionLine[] {
     lines.push({ text: `Durabilidade: ${item.durability}/${maxDur}`, color: low ? COLOR_RED : COLOR_NORMAL });
   }
 
-  // Requisitos (valores base; o servidor aumenta com o nível do item).
-  if (reqLevel > 0) lines.push({ text: `Nível necessário: ${reqLevel}`, color: COLOR_GRAY });
-  if (reqStr > 0) lines.push({ text: `Força necessária: ${reqStr}`, color: COLOR_GRAY });
-  if (reqAgi > 0) lines.push({ text: `Agilidade necessária: ${reqAgi}`, color: COLOR_GRAY });
-  if (reqEne > 0) lines.push({ text: `Energia necessária: ${reqEne}`, color: COLOR_GRAY });
-  if (reqVit > 0) lines.push({ text: `Vitalidade necessária: ${reqVit}`, color: COLOR_GRAY });
+  // Requisitos REAIS, calculados como o servidor (OpenMU, ItemExtensions.GetRequirement):
+  // 20 + base × (nível de drop + nível do item × 3) × 3/100 (energia: × 4/100); excelente soma 25 ao
+  // nível de drop. Em vermelho o que o personagem não tem.
+  const req = itemRequirements(item);
+  const reqLine = (label: string, need: number, have: number | undefined) => {
+    if (need <= 0) return;
+    const lacking = have !== undefined && have < need;
+    lines.push({ text: `${label}: ${need}${lacking ? ` (você tem ${have})` : ''}`, color: lacking ? COLOR_RED : COLOR_GRAY });
+  };
+  reqLine('Nível necessário', req.level, player?.level);
+  reqLine('Força necessária', req.str, player?.str);
+  reqLine('Agilidade necessária', req.agi, player?.agi);
+  reqLine('Energia necessária', req.ene, player?.eng);
+  reqLine('Vitalidade necessária', req.vit, player?.sta);
 
   // Quem pode usar (só as classes da versão do thegame).
   const classes = [
@@ -116,7 +163,12 @@ export function describeItem(item: Item): DescriptionLine[] {
     .filter(([bit]) => (classMask & (bit as number)) !== 0)
     .map(([, label]) => label);
   if (classes.length > 0 && classes.length < 4) {
-    lines.push({ text: `Pode ser usado por: ${classes.join(', ')}`, color: COLOR_GRAY });
+    const myBit = player ? classBit(player.className) : 0;
+    const wrongClass = myBit !== 0 && (classMask & myBit) === 0;
+    lines.push({
+      text: `Pode ser usado por: ${classes.join(', ')}${wrongClass ? ' (não é a sua classe)' : ''}`,
+      color: wrongClass ? COLOR_RED : COLOR_GRAY,
+    });
   }
 
   // Opções (azul) e excelentes (verde).

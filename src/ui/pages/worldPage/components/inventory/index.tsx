@@ -144,7 +144,10 @@ const HeldItemCursor = observer(() => {
 
 export const ItemTooltip = ({ item, children }: { item: Item | null; children: React.ReactNode }) => {
   const [isVisible, setIsVisible] = useState(false);
-  const lines = item && isVisible ? describeItem(item) : [];
+  const pd = Store.playerData;
+  const lines = item && isVisible
+    ? describeItem(item, { level: pd.level, str: pd.str, agi: pd.agi, sta: pd.sta, eng: pd.eng, className: Store.characterClassName })
+    : [];
 
   return (
     <div

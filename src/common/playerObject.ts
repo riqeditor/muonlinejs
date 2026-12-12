@@ -19,6 +19,14 @@ import { Store } from '../store';
  */
 const MOUNT_RIDE_HEIGHT = 0;
 
+type BackLinkDef = { bone: number; position: [number, number, number]; rotation: [number, number, number] };
+export const WEAPON1_BACK: BackLinkDef = { bone: 18, position: [0.307, -0.187, -0.103], rotation: [0, 0.394, -1.562] };
+export const WEAPON2_BACK: BackLinkDef = { bone: 18, position: [0.307, -0.17, 0.098], rotation: [0, 2.749, 1.571] };
+/** thegame: escudo nas costas na safezone — reto, no meio das costas (o modelo do escudo tem o
+ * centro no meio dele, não num cabo; com a posição de arma ele ia parar na cabeça). Valores medidos
+ * no navegador: girado 90° para ficar de pé e com o centro em (0,12 acima, 0,2 atrás) no osso. */
+export const SHIELD_BACK: BackLinkDef = { bone: 18, position: [0.12, -0.39, -0.118], rotation: [0, 0, 1.5708] };
+
 export class PlayerObject extends ModelObject {
   playerClass: PlayerClass = PlayerClass.DarkKnight;
 
@@ -114,8 +122,8 @@ export class PlayerObject extends ModelObject {
     // na diagonal e coladas nas costas. Arma da esquerda (escudo, arco, 2ª arma): cabo atrás
     // do ombro esquerdo, ponta no quadril direito; a da direita, espelhada. Valores calculados
     // medindo o corpo (neste osso: X = para cima, Y = para trás, Z = para o lado).
-    this.Weapon1.BackLink = { bone: 18, position: [0.307, -0.187, -0.103], rotation: [0, 0.394, -1.562] };
-    this.Weapon2.BackLink = { bone: 18, position: [0.307, -0.17, 0.098], rotation: [0, 2.749, 1.571] };
+    this.Weapon1.BackLink = WEAPON1_BACK;
+    this.Weapon2.BackLink = WEAPON2_BACK;
   }
 
   private _entity?: Entity;

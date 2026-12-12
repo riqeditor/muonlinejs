@@ -1,6 +1,7 @@
 import { ItemsDatabase } from '../../common/itemsDatabase';
 import type { ModelObject } from '../../common/modelObject';
 import type { PlayerObject } from '../../common/playerObject';
+import { SHIELD_BACK, WEAPON2_BACK } from '../../common/playerObject';
 import type { ISystemFactory, Item } from '../world';
 
 function loadPart(
@@ -59,6 +60,8 @@ export const AppearanceSystem: ISystemFactory = world => {
           playerObject,
           playerObject.Weapon2
         ) || playerObject.Weapon2.Unload();
+        // thegame: escudo (grupo 6) tem posição própria nas costas.
+        playerObject.Weapon2.setBackLink(charAppearance.rightHand?.group === 6 ? SHIELD_BACK : WEAPON2_BACK);
 
         // thegame: asas e montaria (antes não apareciam no personagem).
         if (!loadPart(charAppearance.wings, playerObject, playerObject.Wings)) {

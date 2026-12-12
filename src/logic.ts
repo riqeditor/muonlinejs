@@ -2,7 +2,7 @@ import { runInAction } from 'mobx';
 import { CharacterClassNumber, ENUM_WORLD } from './common';
 import { deserializeAppearance } from './common/deserializeAppearance';
 import { decodeUtf8 } from './common/utf8';
-import { specialItemName } from './common/itemDescription';
+import { specialItemName, itemRequirements, itemDisplayName } from './common/itemDescription';
 import { experienceForLevel } from './common/experience';
 import { SKILL_DEFINITIONS, SkillKind } from './common/skills/skillDefinitions';
 import { directionTo } from './common/direction';
@@ -981,6 +981,27 @@ function onPickupResponse(packet: DataView) {
   });
   Store.syncPlayerAppearance();
 }
+// thegame: o servidor recusa sem dizer o motivo; ao tentar equipar (slots 0–11), o cliente
+// confere classe e requisitos (calculados como o servidor) e diz o que falta.
+function explainMoveFailure(pending: { fromSlot: number; toSlot: number } | null): string {
+  const item = pending ? Store.playerData.items[pending.fromSlot] : null;
+  if (!pending || !item || pending.toSlot > 11) return 'Não foi possível mover o item.';
+  const name = itemDisplayName(item);
+  const req = itemRequirements(item);
+  const pd = Store.playerData;
+  const cls = Store.characterClassName;
+  const myBit = /wizard|soul master/i.test(cls) ? 1 : /knight/i.test(cls) ? 2 : /elf/i.test(cls) ? 4 : /gladiator/i.test(cls) ? 8 : 0;
+  if (myBit && (req.classMask & myBit) === 0) return `Não dá para equipar ${name}: não é item de ${cls}.`;
+  const missing: string[] = [];
+  if (pd.level < req.level) missing.push(`nível ${req.level} (você tem ${pd.level})`);
+  if (pd.str < req.str) missing.push(`força ${req.str} (você tem ${pd.str})`);
+  if (pd.agi < req.agi) missing.push(`agilidade ${req.agi} (você tem ${pd.agi})`);
+  if (pd.eng < req.ene) missing.push(`energia ${req.ene} (você tem ${pd.eng})`);
+  if (pd.sta < req.vit) missing.push(`vitalidade ${req.vit} (você tem ${pd.sta})`);
+  if (missing.length) return `Não dá para equipar ${name}. Precisa de ${missing.join(', ')}.`;
+  return `Não dá para equipar ${name} nesse lugar (confira o encaixe ou se o lugar já está ocupado).`;
+}
+
 // thegame: C3 24 ItemMoved / C3 24 FF ItemMoveRequestFailed — resposta ao mover/equipar.
 // O ItemMoved não diz de onde o item saiu; o cliente guarda o pedido em Store.pendingItemMove.
 function onItemMoveResponse(packet: DataView) {
@@ -999,7 +1020,7 @@ function onItemMoveResponse(packet: DataView) {
   Store.pendingStorageMove = null;
 
   if (packet.byteLength < 5 || packet.getUint8(3) === 0xff) {
-    runInAction(() => Store.addChatMessage('system', 'Não foi possível mover o item.'));
+    runInAction(() => Store.addChatMessage('system', explainMoveFailure(pending)));
     return;
   }
 
@@ -1719,4 +1740,31 @@ EventBus.on('ServerMessage', packet => {
   if (message) {
     runInAction(() => Store.addChatMessage('system', message));
   }
+
+  // thegame: o /set (GM) não manda os atributos novos para esta versão de cliente (o OpenMU só
+  // tem o C1 F3 32 para o cliente open source); a ficha é atualizada pela confirmação
+  // "str set to 1000 for player Fulano.".
+  const stat = /^(str|agi|vit|ene) set to (\d+) for player (.+?)\.?$/.exec(message);
+  if (stat && stat[3] === Store.characterName) {
+    const value = Number(stat[2]);
+    runInAction(() => {
+      const pd = Store.playerData;
+      if (stat[1] === 'str') pd.str = value;
+      else if (stat[1] === 'agi') pd.agi = value;
+      else if (stat[1] === 'vit') pd.sta = value;
+      else pd.eng = value;
+    });
+  }
+});
+
+// thegame: C1 F3 32 BaseStatsExtended — o OpenMU manda os atributos novos depois do /set (GM)
+// e de outras mudanças diretas. [C1, 18, F3, 32, força LE32, agilidade, vitalidade, energia, comando].
+EventBus.on('unknownPacket', ({ code, subCode, packet }) => {
+  if (code !== 0xf3 || subCode !== 0x32 || packet.byteLength < 20) return;
+  runInAction(() => {
+    Store.playerData.str = packet.getUint32(4, true);
+    Store.playerData.agi = packet.getUint32(8, true);
+    Store.playerData.sta = packet.getUint32(12, true);
+    Store.playerData.eng = packet.getUint32(16, true);
+  });
 });
