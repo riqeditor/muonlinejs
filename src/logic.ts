@@ -903,6 +903,12 @@ EventBus.on('ItemsDropped', packet => {
 
     removeExistingNetObject(world, maskedId);
 
+    // thegame: caixa criada pelo /kundun → vai direto para o inventário.
+    if (Store.kundunAutoPickup > 0 && group === 14 && id === 11 && level >= 8 && level <= 12) {
+      Store.kundunAutoPickup--;
+      Store.sendPickupItem(maskedId);
+    }
+
     world.add({
       netId: maskedId,
       worldIndex: world.mapIndex,

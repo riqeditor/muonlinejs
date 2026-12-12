@@ -1125,6 +1125,9 @@ export const Store = new (class _Store {
     this.sendToGS(new DataView(bytes.buffer));
   }
 
+  /** thegame: quantas Box of Kundun criadas pelo /kundun ainda devem ser pegas sozinhas. */
+  kundunAutoPickup = 0;
+
   /** C3 22 PickupItemRequest: pega o item/zen `itemId` do chão. */
   sendPickupItem(itemId: number): void {
     const bytes = new Uint8Array([0xc3, 5, 0x22, (itemId >> 8) & 0xff, itemId & 0xff]);
@@ -1225,17 +1228,25 @@ export const Store = new (class _Store {
       return;
     }
 
-    // thegame: /kundun N (GM) cria uma Box of Kundun +N (1 a 5) no chão. É um atalho para o
-    // comando /item do OpenMU: a Box of Kundun é o item 14/11 com nível 7+N (+1 = 8 … +5 = 12).
-    // Quem não é GM recebe a recusa do próprio servidor.
-    const kundun = /^\/kundun(?:\s+(\S+))?$/i.exec(text);
+    // thegame: /kundun N [quantidade] (GM) cria Box of Kundun +N (1 a 5) e põe no inventário.
+    // É um atalho para o /item do OpenMU (que cria o item no chão, ao lado do GM): a Box of Kundun
+    // é o item 14/11 com nível 7+N (+1 = 8 … +5 = 12). Cada caixa que cai é pega sozinha
+    // (ItemsDropped em logic.ts, enquanto kundunAutoPickup > 0). Quem não é GM recebe a recusa
+    // do próprio servidor.
+    const kundun = /^\/kundun(?:\s+(\S+))?(?:\s+(\S+))?$/i.exec(text);
     if (kundun) {
       const plus = Number(kundun[1]);
-      if (!Number.isInteger(plus) || plus < 1 || plus > 5) {
-        this.addChatMessage('system', 'Use: /kundun 1 a 5 (ex.: /kundun 5 cria uma Box of Kundun +5 no chão).');
+      const amount = kundun[2] === undefined ? 1 : Number(kundun[2]);
+      if (!Number.isInteger(plus) || plus < 1 || plus > 5 || !Number.isInteger(amount) || amount < 1 || amount > 20) {
+        this.addChatMessage('system', 'Use: /kundun nível quantidade (nível 1 a 5, até 20 caixas). Ex.: /kundun 5 10');
         return;
       }
-      this.sendToGS(buildChatPacket(0x00, this.characterName, `/item 14 11 ${7 + plus}`));
+      this.kundunAutoPickup += amount;
+      for (let i = 0; i < amount; i++) {
+        setTimeout(() => this.sendToGS(buildChatPacket(0x00, this.characterName, `/item 14 11 ${7 + plus}`)), i * 350);
+      }
+      // Se algo não chegar (ex.: não é GM), para de pegar caixas sozinho depois de um tempo.
+      setTimeout(() => (this.kundunAutoPickup = 0), amount * 350 + 5000);
       return;
     }
 
